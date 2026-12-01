@@ -21,8 +21,8 @@ from inference_utils import (
 from PIL import Image
 from tqdm import tqdm
 
-IM2GPS_CSV = "/data/im2gps300/im2gps_places365.csv"
-IMAGES_FOLDER = "/data/im2gps300/Places_from_im2gps"
+IM2GPS_CSV = ""  # insert path to im2gps_places365.csv
+IMAGES_FOLDER = ""  # insert path to im2gps300 images folder
 SEED = 42
 _THIS_DIR = Path(__file__).resolve().parent
 

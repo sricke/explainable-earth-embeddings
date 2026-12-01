@@ -32,7 +32,7 @@ SUPPORTED_MODELS = {
     "vit16": "microsoft/SatCLIP-ViT16-L40",
 }
 
-PLACES_FOLDER = "/data/cities50"
+PLACES_FOLDER = ""  # insert path to cities50 folder
 
 
 def main():

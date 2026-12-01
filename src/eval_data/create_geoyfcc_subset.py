@@ -21,7 +21,10 @@ coords = df["yfcc_metadata"].str.split("\t", expand=True)
 lons = pd.to_numeric(coords[LON_IDX], errors="coerce")
 lats = pd.to_numeric(coords[LAT_IDX], errors="coerce")
 
-result = pd.DataFrame({"lat": lats, "lon": lons}).dropna()
+ids = pd.to_numeric(df["yfcc_row_id"], errors="coerce")
+
+result = pd.DataFrame({"yfcc_row_id": ids, "lat": lats, "lon": lons}).dropna()
+result["yfcc_row_id"] = result["yfcc_row_id"].astype("int64")
 
 if len(result) > N:
     result = result.sample(n=N, random_state=SEED)

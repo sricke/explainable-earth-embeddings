@@ -13,6 +13,7 @@ sys.path.insert(0, str(SPLICE_DIR / "location_text_alignment"))
 
 from model import SPLICE
 from models.model import build_model
+from models.location_encoder import LOCATION_EMBEDDING_DIMENSIONS
 
 DEFAULT_CONCEPT_SET = (
     SPLICE_DIR
@@ -36,23 +37,40 @@ class _LocWrapper(torch.nn.Module):
 def load_model(model_path, device):
     ckpt = torch.load(Path(model_path), map_location=device)
     a = ckpt["args"]
+    # Newer checkpoints (main.py) store lora_r/lora_last_n_layers/lora_alpha and derive
+    # shared_dim from the location encoder; older ones store lora_rank/lora_layers/shared_dim.
+    lora_kwargs = {
+        "lora_r": a.get("lora_r", a.get("lora_rank")),
+        "lora_last_n_layers": a.get("lora_last_n_layers", a.get("lora_layers")),
+    }
+    if "lora_alpha" in a:
+        lora_kwargs["lora_alpha"] = a["lora_alpha"]
+    shared_dim = a.get("shared_dim") or LOCATION_EMBEDDING_DIMENSIONS[a.get("location_encoder")]
+    # "none" (frozen encoder, trained on precomputed embeddings) isn't accepted when
+    # running the encoder live; freezing is equivalent to only_proj with no projection.
+    loc_finetune_mode = a.get("loc_finetune_mode")
+    if loc_finetune_mode == "none":
+        loc_finetune_mode = "only_proj"
     model = build_model(
         text_encoder=a.get("text_encoder"),
         location_encoder=a.get("location_encoder"),
         text_projection=a.get("text_projection"),
-        shared_dim=a.get("shared_dim"),
+        shared_dim=shared_dim,
         text_finetune_mode=a.get("text_finetune_mode"),
-        loc_finetune_mode=a.get("loc_finetune_mode"),
+        loc_finetune_mode=loc_finetune_mode,
         text_proj_hidden_layers=a.get("text_proj_hidden_layers"),
         text_proj_hidden_features=a.get("text_proj_hidden_features"),
         text_nonlinearity=a.get("text_nonlinearity"),
         precomputed_text_embeddings=False,
         precomputed_location_embeddings=False,
         device=device,
-        lora_r=a.get("lora_rank"),
-        lora_last_n_layers=a.get("lora_layers"),
+        **lora_kwargs,
     )
-    model.load_state_dict(ckpt["model"], strict=False)
+    # LoRA predates the CLIPText wrapper being replaced; without this remap every text
+    # encoder weight (all LoRA tensors included) silently fails to load under strict=False.
+    sd = {k.replace("text_encoder.text_encoder.m.", "text_encoder.text_encoder."): v
+          for k, v in ckpt["model"].items()}
+    assert not model.load_state_dict(sd, strict=False).unexpected_keys, "checkpoint mismatch"
     model.eval()
     return model
 

@@ -20,3 +20,11 @@ This directory contains scripts to generate two evaluation datasets (for SAE and
    ```
    python create_geoyfcc_subset.py --geoyfcc_path /path/to/Geo-YFCC.pkl --out /out/path/geoyfcc_subset.csv
    ```
+
+## Creating the GeoYFCC eval set (disjoint from the subset)
+
+The eval set is drawn from GeoYFCC photos that are not in the subset above, excluding both the same photos (`yfcc_row_id`) and the same locations (many photos share a geotag). Run:
+```
+python create_geoyfcc_eval.py --geoyfcc_path /path/to/Geo-YFCC.pkl --subset /out/path/geoyfcc_subset.csv --out /out/path/geoyfcc_eval.csv [--n 10000]
+```
+The output has columns `yfcc_row_id, lat, lon`. The images are not downloaded by this script.

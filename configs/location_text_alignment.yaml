@@ -1,9 +1,9 @@
 dataset:
   name: git-10m
-  path: ~/data/git-10M/satclip/
+  path: "~/data/expanded-git-10M/geoclip"  # insert path to git-10M satclip data
 
 model:
-  save_dir: ~/outputs/explainable-earth-embeddings/
+  save_dir: "~/outputs/explainable-earth-embeddings/geoclip_trained/"  # insert path to save outputs
 
 # Text model
 text_encoder:
@@ -30,7 +30,7 @@ training:
   train_subsample_size: null
   lr: 0.0001
   weight_decay: 0.01
-  max_steps: 100000
+  max_steps: 55000
   accumulation_steps: 4
   val_every_n_steps: 500
   scheduler: cosine
@@ -40,5 +40,6 @@ training:
 
 # Logging
 logging:
-  wandb_project: null
+  wandb_entity: boulder-rolf-lab
+  wandb_project: explainable-earth-embeddings
   resume: null

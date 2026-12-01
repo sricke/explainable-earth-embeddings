@@ -79,7 +79,7 @@ def save_top_neuron_images(
     print(f"Visual examples for monosemantic neurons saved in {output_dir}")
 
 if __name__ == "__main__":
-    base_dir = "/home/results/sae_geo_embeddings/S2100k/climplicit/BatchTopKTrainer/dict_size=1024,k=20/20260602_210907/xAI/"
+    base_dir = ""  # insert path to sae_geo_embeddings/S2100k/climplicit/BatchTopKTrainer/dict_size=1024,k=20/<timestamp>/xAI/
     monosemanticity_type = "visual_monosemanticity"
     monosemanticity_dir = os.path.join(base_dir, monosemanticity_type)
     monosemanticity_scores_path = os.path.join(monosemanticity_dir, "all_neurons_scores.pth")

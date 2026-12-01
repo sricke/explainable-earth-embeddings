@@ -188,17 +188,3 @@ class GeoClipImageryDataset(Dataset):
 
         sample = {"point": gps, "image": image, "filename": img_path}
         return sample
-
-if __name__ == "__main__":
-    # 1. Load your original dataset
-    # Replace 'your_dataset.csv' with the actual file name
-    df = pd.read_csv('/home/datasets/earth_embeddings/geoclip_imagery/yfcc_row_mapping.csv')
-
-    # 2. Sample 10% of the rows randomly
-    # frac=0.1 specifies 10%, random_state ensures reproducibility
-    sampled_df = df.sample(frac=0.1, random_state=42)
-
-    # 3. Save the sampled data to a new file
-    sampled_df.to_csv('/home/datasets/earth_embeddings/geoclip_imagery/sampled_index.csv', index=False)
-
-    print(f"Successfully saved 10% of data ({len(sampled_df)} rows) to sampled_index.csv")

@@ -83,9 +83,10 @@ A second global CSV (`--csv_path`) with columns `IMG_ID`, `LON`, `LAT` provides 
 ```bash
 cd src/explainability/clip_surgery
 
+# insert path to im2gps_places365.csv and cities_rgb folder
 python inference_geoclip.py \
-    --csv_path /data/im2gps300/im2gps_places365.csv \
-    --source_folder /data/cities_rgb \
+    --csv_path <path> \
+    --source_folder <path> \
     [--no_surgery]       # disable surgery (plain CLIP similarity)
     [--no_layer_grid]    # skip per-layer grid; save only the final-layer map
     [--normalize minmax] # heatmap scaling: "none" | "minmax" (default)
@@ -133,8 +134,9 @@ If `images_corr/` is absent the script falls back to `images/`; if neither exist
 ```bash
 cd src/explainability/clip_surgery
 
+# insert path to cities50 folder
 python inference_satclip.py \
-    --source_folder /data/cities50 \
+    --source_folder <path> \
     [--no_surgery]
     [--no_layer_grid]
     [--normalize minmax]
