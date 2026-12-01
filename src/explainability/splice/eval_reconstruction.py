@@ -126,14 +126,20 @@ def compute_reconstruction(splice_model, latlons):
 
 
 def compute_metrics(orig, weights, recon, args):
+    mse = ((recon - orig) ** 2).mean(dim=1)
+    cosine_sim = (recon * orig).sum(dim=1)
+    active_concepts = (weights > 0).float().sum(dim=1)
     return {
         "model_path": args.model_path,
         "lat_lon_csv": args.lat_lon_csv,
         "n_samples": len(orig),
         "l1_penalty": args.l1_penalty,
-        "mse": F.mse_loss(recon, orig).item(),
-        "cosine_sim": (recon * orig).sum(dim=1).mean().item(),
-        "mean_active_concepts": (weights > 0).float().sum(dim=1).mean().item(),
+        "mse_mean": mse.mean().item(),
+        "mse_std": mse.std().item(),
+        "cosine_sim_mean": cosine_sim.mean().item(),
+        "cosine_sim_std": cosine_sim.std().item(),
+        "active_concepts_mean": active_concepts.mean().item(),
+        "active_concepts_std": active_concepts.std().item(),
     }
 
 

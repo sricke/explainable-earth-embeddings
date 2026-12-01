@@ -82,7 +82,7 @@ class SPLICE(nn.Module):
                 l1_penalty=self.l1_penalty,
                 tol=self.tol,
                 max_iter=2000,
-                device="cuda",
+                device=self.device,
                 verbose=False,
             )
             self.admm.set_C(self.dictionary)

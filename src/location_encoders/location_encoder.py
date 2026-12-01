@@ -133,7 +133,7 @@ def get_visual_encoder(dataset, device):
         image_encoder = geoclip_model.image_encoder.eval()
         return image_encoder
 
-def _load_model(location_model: str, device: str = "cuda:0"):
+def _load_model(location_model: str, device: str = "cuda:0" if torch.cuda.is_available() else "cpu"):
     """
     Load a pretrained location encoder by name.
     """

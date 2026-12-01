@@ -11,34 +11,27 @@ import json
 
 MODELS = [
     ("geoclip", "GeoCLIP"),
+    ("geoclip_trained", "GeoCLIP-trained"),
     ("satclip", "SatCLIP"),
     ("climplicit", "Climplicit"),
     ("csp_fmow", "CSP-fMoW"),
 ]
 
+# Models whose rows are emitted but commented out in the LaTeX
+COMMENTED_OUT = {"csp_fmow"}
+
 DATASETS = [
     ("dense_grid_val", "UAR"),
-    ("geoyfcc_subset_val", "Human-visited"),
+    ("geoyfcc_subset_val", "Human-Visited"),
 ]
 
-HEADER = r"""\setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{l ccc ccc}
-\toprule
- & \multicolumn{3}{c}{\textbf{UAR}} & \multicolumn{3}{c}{\textbf{Human-visited}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-\textbf{Model} &
-\textbf{MSE} $\downarrow$ &
-\textbf{Cos. Sim.} $\uparrow$ &
-\textbf{\# Concepts} &
-\textbf{MSE} $\downarrow$ &
-\textbf{Cos. Sim.} $\uparrow$ &
-\textbf{\# Concepts} \\
+SECTION_HEADER = r"""\multicolumn{{4}}{{c}}{{\textbf{{{name}}}}} \\
+\midrule
+\textbf{{Model}} &
+\textbf{{MSE}} $\downarrow$ &
+\textbf{{Cos. Sim.}} $\uparrow$ &
+\textbf{{\# Concepts}} \\
 \midrule"""
-
-FOOTER = r"""\bottomrule
-\end{tabular}
-}"""
 
 
 def load_report(outputs_dir, model_key, dataset_key, suffix):
@@ -55,47 +48,42 @@ def format_metric(mean, std, include_std, decimals=3):
     return cell
 
 
-def build_row(outputs_dir, model_key, model_name, suffix, include_std):
-    reports = {
-        dataset_key: load_report(outputs_dir, model_key, dataset_key, suffix)
-        for dataset_key, _ in DATASETS
-    }
-
-    lambdas = {report["l1_penalty"] for report in reports.values()}
-    if len(lambdas) > 1:
-        raise ValueError(
-            f"{model_name}: l1_penalty differs across datasets: {lambdas}"
-        )
-
-    cells = [model_name]
-    for dataset_key, _ in DATASETS:
-        report = reports[dataset_key]
-        cells.append(
-            format_metric(report["mse_mean"], report["mse_std"], include_std)
-        )
-        cells.append(
-            format_metric(
-                report["cosine_sim_mean"], report["cosine_sim_std"], include_std
-            )
-        )
-        cells.append(
-            format_metric(
-                report["active_concepts_mean"],
-                report["active_concepts_std"],
-                include_std,
-                decimals=1,
-            )
-        )
-    return cells
+def build_row(report, model_key, model_name, include_std):
+    cells = [
+        model_name,
+        format_metric(report["mse_mean"], report["mse_std"], include_std),
+        format_metric(
+            report["cosine_sim_mean"], report["cosine_sim_std"], include_std
+        ),
+        format_metric(
+            report["active_concepts_mean"],
+            report["active_concepts_std"],
+            include_std,
+            decimals=1,
+        ),
+    ]
+    prefix = "%" if model_key in COMMENTED_OUT else ""
+    return prefix + " & ".join(cells) + r" \\"
 
 
 def build_table(outputs_dir, suffix, include_std):
-    rows = [
-        build_row(outputs_dir, model_key, model_name, suffix, include_std)
-        for model_key, model_name in MODELS
-    ]
-    body = "\n".join(" & ".join(cells) + r" \\" for cells in rows)
-    return "\n".join([HEADER, body, FOOTER])
+    sections = []
+    for dataset_key, dataset_name in DATASETS:
+        rows = [
+            build_row(
+                load_report(outputs_dir, model_key, dataset_key, suffix),
+                model_key,
+                model_name,
+                include_std,
+            )
+            for model_key, model_name in MODELS
+        ]
+        sections.append(SECTION_HEADER.format(name=dataset_name) + "\n" + "\n".join(rows))
+    return "\n".join(
+        [r"\setlength{\tabcolsep}{4pt}", r"\begin{tabular}{lccc}", r"\toprule"]
+        + ["\n\\midrule\n".join(sections)]
+        + [r"\bottomrule", r"\end{tabular}"]
+    )
 
 
 def main():
