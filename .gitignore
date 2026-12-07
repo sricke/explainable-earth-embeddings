@@ -32,6 +32,8 @@ saved_eval_data/
 notebooks/check_polygons.ipynb
 notebooks/generate_splice_bar_plots.py
 notebooks/splice_bar_plots/
+notebooks/joint_case_study_figure.tex
+notebooks/images/
 run_climplicit_uar_1
 run_climplicit_uar_2
 run_climplicit_uar_3
