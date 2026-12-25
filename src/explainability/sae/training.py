@@ -1,3 +1,4 @@
+import csv
 import json
 import torch.multiprocessing as mp
 import os
@@ -76,9 +77,10 @@ def validation(geo_encoder,val_data, autocast_dtype, trainer, norm_factor=None, 
         threshold_str = "true" if use_threshold else "false"
 
         avg_frac_variance_explained = t.mean(t.tensor(fracs)).item()
+        avg_reconstruction_l2 = t.mean(t.tensor(l2s)).item()
 
         sparsity_log = {f"val_threshold_{threshold_str}/sparsity_l0": t.mean(t.tensor(l0s)).item()}
-        reconstruction_log = {f"val_threshold_{threshold_str}/reconstruction_l2": t.mean(t.tensor(l2s)).item()}
+        reconstruction_log = {f"val_threshold_{threshold_str}/reconstruction_l2": avg_reconstruction_l2}
         frac_variance_log = {f"val_threshold_{threshold_str}/frac_variance_explained": avg_frac_variance_explained}
 
         if use_wandb:
@@ -91,9 +93,10 @@ def validation(geo_encoder,val_data, autocast_dtype, trainer, norm_factor=None, 
                 wandb.log(reconstruction_log)
                 wandb.log(frac_variance_log)
     
-    return avg_frac_variance_explained
+    return avg_frac_variance_explained, avg_reconstruction_l2
 
 def trainSAE(
+    geo_encoder_name,
     geo_encoder,
     data,
     val_data,
@@ -151,6 +154,10 @@ def trainSAE(
     for step, geo_location in enumerate(tqdm(cycle(data), total=steps)):
 
         with t.no_grad():
+            point = geo_location['point'].to(device)
+            if geo_encoder_name in ["geoclip"]:
+                print("Reordering coordinates for geoclip")
+                point = point[:, [1, 0]]
             act = geo_encoder(geo_location['point'].to(device))
         act = act.detach().clone()  # TODO: maybe remove if activation dataset modified
         act = act.to(dtype=autocast_dtype)
@@ -163,7 +170,7 @@ def trainSAE(
 
         # validation / logging
         if log_steps is not None and step % log_steps == 0:
-            current_frac_variance_explained = validation(geo_encoder,
+            current_frac_variance_explained, current_reconstruction_l2 = validation(geo_encoder,
                                                  val_data,
                                                  autocast_dtype,
                                                  trainer,
@@ -178,6 +185,16 @@ def trainSAE(
                         trainer.ae.scale_biases(norm_factor)
                     checkpoint = {k: v.cpu() for k, v in trainer.ae.state_dict().items()}
                     t.save(checkpoint, best_model_path)
+                    with open(os.path.join(save_dir, "best_metrics.csv"), "w", newline="") as metrics_file:
+                        writer = csv.DictWriter(
+                            metrics_file,
+                            fieldnames=["best_val_frac_explained", "reconstruction_l2"],
+                        )
+                        writer.writeheader()
+                        writer.writerow({
+                            "best_val_frac_explained": best_val_frac_variance_explained,
+                            "reconstruction_l2": current_reconstruction_l2,
+                        })
                     if verbose:
                         print(f"New best model saved with frac variance explained: {best_val_frac_variance_explained:.4f}")
                     if normalize_activations:

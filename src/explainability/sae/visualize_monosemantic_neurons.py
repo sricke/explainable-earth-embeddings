@@ -11,7 +11,7 @@ def save_top_neuron_images(
     scores_path="all_neurons_scores.pth",
     activations_path="sparse_activations.csv",
     output_dir="top_neurons_visuals",
-    top_k_neurons=10,
+    top_k_neurons=20,
     images_per_neuron=10,
     largest=True
 ):
@@ -79,7 +79,7 @@ def save_top_neuron_images(
     print(f"Visual examples for monosemantic neurons saved in {output_dir}")
 
 if __name__ == "__main__":
-    base_dir = "/home/results/sae_geo_embeddings/S2100k/climplicit/BatchTopKTrainer/dict_size=1024,k=20/20260602_210907/xAI/"
+    base_dir = "/home/results/sae_geo_embeddings/S2100k/climplicit/BatchTopKTrainer/dict_size=1024,k=20/20260602_211743/xAI"
     monosemanticity_type = "visual_monosemanticity"
     monosemanticity_dir = os.path.join(base_dir, monosemanticity_type)
     monosemanticity_scores_path = os.path.join(monosemanticity_dir, "all_neurons_scores.pth")

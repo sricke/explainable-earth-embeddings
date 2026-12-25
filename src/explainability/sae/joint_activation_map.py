@@ -69,17 +69,20 @@ def plot_neuron_activations_on_map(input_csv_s2100k, input_csv_geoyfcc, activati
     
     leg1 = ax.legend(neuron_handles, [_format_label(n) for n in unique_neurons],
                      loc='upper center', bbox_to_anchor=(0.5, -0.02), ncol=6,
-                     prop={'size': 8.5}, frameon=False,
-                     columnspacing=0.5, handletextpad=0.2, borderpad=0)
+                     prop={'size': 9.5}, frameon=False,
+                     columnspacing=0.1, handletextpad=0.2, borderpad=0)
     ax.add_artist(leg1)
+
 
     # Dataset Legend
     ds_handles = [Line2D([0], [0], marker=cfg[2], color='w', markerfacecolor='k', 
                          markeredgecolor='black', markersize=6) for cfg in dataset_configs]
+
+
     
     ax.legend(ds_handles, [cfg[0] for cfg in dataset_configs],
               loc='upper center', bbox_to_anchor=(0.5, -0.06), ncol=2, 
-              prop={'weight': 'normal', 'size': 9}, frameon=False)
+              prop={'weight': 'normal', 'size': 9.5}, frameon=False)
 
     outfile = os.path.join(output_dir, "neuron_map_final_final.png")
     fig.savefig(outfile, dpi=300, bbox_inches="tight")
@@ -88,10 +91,10 @@ def plot_neuron_activations_on_map(input_csv_s2100k, input_csv_geoyfcc, activati
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input_csv_s2100k", required=True)
-    parser.add_argument("--input_csv_geoyfcc", required=True)
+    parser.add_argument("--input_csv_s2100k",  default="/home/results/sae_geo_embeddings/S2100k/climplicit/BatchTopKTrainer/dict_size=1024,k=20//20260602_210907/xAI/sparse_activations.csv")
+    parser.add_argument("--input_csv_geoyfcc",  default="/home/results/sae_geo_embeddings/S2100k/climplicit/BatchTopKTrainer/dict_size=1024,k=20/20260602_211743/xAI/sparse_activations.csv")
     parser.add_argument("--activation_columns_s2100k", default="act242,act758,act103")
-    parser.add_argument("--activation_columns_geoyfcc", default="act732,act31,act824")
+    parser.add_argument("--activation_columns_geoyfcc", default="act253,act31,act390")
     parser.add_argument("--min-positive", type=int, default=5)
     args = parser.parse_args()
     plot_neuron_activations_on_map(args.input_csv_s2100k, args.input_csv_geoyfcc, 

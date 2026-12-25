@@ -1,4 +1,5 @@
 albumentations==2.0.8
+cartopy>=0.21
 charset-normalizer==3.4.7
 cuda-pathfinder==1.5.4
 cuda-toolkit==13.0.2

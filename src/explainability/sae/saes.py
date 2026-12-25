@@ -168,7 +168,6 @@ class BatchTopKTrainer(SAETrainer):
         if lr is not None:
             self.lr = lr
         else:
-            # Auto-select LR using 1 / sqrt(d) scaling law from Figure 3 of the paper
             scale = dict_size / (2**14)
             self.lr = 2e-4 / scale**0.5
 
@@ -238,7 +237,6 @@ class BatchTopKTrainer(SAETrainer):
                 )
 
     def loss(self, x, step=None, logging=False):
-        print("Loss function, input shape is: ", x.shape)
         f, active_indices_F, post_relu_acts_BF = self.ae.encode(
             x, return_active=True, use_threshold=False
         )

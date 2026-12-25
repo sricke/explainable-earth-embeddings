@@ -30,6 +30,7 @@ Once you have a trained SAE checkpoint (`best_ae.pt`), use `monosemanticity_anal
 
 ```bash
 python monosemanticity_analysis.py \
+    --dataset s2-100k \
     --data-dir /home/datasets/earth_embeddings/s2-100k \
     --sae-path /home/results/sae_geo_embeddings/S2100k/satclip/BatchTopKTrainer/dict_size=1024,k=20/<timestamp>
 ```
@@ -39,6 +40,17 @@ This writes `xAI/sparse_activations.csv` and `xAI/visual_embeddings.pt` inside t
 ## 3. Monosemanticity analysis
 
 `monosemanticity.py` computes, for each SAE neuron, how well its activations align with the visual embeddings (i.e. how "monosemantic" each neuron is). This runs automatically at the end of step 2 and saves the scores under `xAI/visual_monosemanticity/`.
+
+To analyze existing exports across configuration folders and timestamped runs,
+without regenerating activations, run:
+
+```bash
+python monosemanticity_analysis.py --runs-dir /path/to/BatchTopKTrainer
+```
+
+Each run must contain both `xAI/sparse_activations.csv` and
+`xAI/visual_embeddings.pt`. Runs missing either file are skipped. Existing
+monosemanticity results for processed runs are overwritten.
 
 ## 4. Visualize neurons
 
@@ -54,19 +66,42 @@ Edit the paths at the bottom of the script before running:
 - `index_csv_path` — path to the dataset's `index.csv` (e.g. `/home/datasets/earth_embeddings/s2-100k/index.csv`).
 - `largest=False` — set to `True` to visualize the most monosemantic neurons instead of the least.
 
-To plot where neurons activate on a world map:
+To plot a joint map of where all neurons activate:
 
 ```bash
-# single neuron, full world map
 python plot_activation_maps.py --input-csv /path/to/sparse_activations.csv
-
-# multiple neurons on one wide map
-python joint_activation_map.py --input-csv /path/to/sparse_activations.csv
 ```
 
-Both of these scripts have the neuron column names hardcoded near the top of the file — edit these before running:
+The script automatically reads every `actN` column and plots one point per location,
+with color and marker size representing the summed positive activation across neurons.
 
-- `plot_activation_maps.py` line 73: `activation_columns = ["act406"]`
-- `joint_activation_map.py` line 38: `activation_columns = ["act872", "act395", "act294"]`
+To visualize related locations, configure the paths at the bottom of
+`related_locations.py` and run it. For each query location, it selects the
+three most active neurons and saves up to three distinct images with the
+strongest activation for each neuron. Filenames include their activation rank;
+TIFF images are saved as both the original and an RGB PNG. The script also saves
+one compact world map per query location. The map shows all three neurons as
+colored pie slices on a 3-degree grid: each neuron's mean activation is
+normalized by its 99th percentile across the original data, and pie size
+represents the total normalized strength, scaled from the weakest to the
+strongest displayed cell, with larger pies showing stronger activation. The outlined yellow star marks the query location. The map uses
+Cartopy for coastlines; it may download the Natural Earth 110m coastline data
+on first use. The legend lists neurons by decreasing activation at the query
+location.
 
-Set these to whichever `actN` columns (neuron indices) from `sparse_activations.csv` you want to plot.
+## 5. Summarize results
+
+Aggregate completed runs for each dictionary size and sparsity level:
+
+```bash
+python results_summarizer.py /path/to/BatchTopKTrainer
+```
+
+The script writes `aggregated_metrics.csv` and `aggregated_metrics.tex` in the
+specified directory. The LaTeX table shows mean and standard deviation across
+timestamp runs for reconstruction MSE, R2, and the visual and geospatial
+monosemanticity metrics; dead neurons are shown as the mean count. Values are
+rounded to three decimal places, and unavailable values are shown as N/A.
+Standard deviations use `--ddof 1` (sample standard deviation) by default;
+use `--ddof 0` for population standard deviation. A single run has an
+unavailable sample standard deviation.

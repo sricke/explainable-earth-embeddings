@@ -27,6 +27,7 @@ def haversine_distance(coords1, coords2):
     dlon = lon2 - lon1
 
     a = torch.sin(dlat / 2)**2 + torch.cos(lat1) * torch.cos(lat2) * torch.sin(dlon / 2)**2
+    a = torch.clamp(a, min=0.0, max=1.0)
     c = 2 * torch.atan2(torch.sqrt(a), torch.sqrt(1 - a))
     return R * c
 
@@ -39,7 +40,6 @@ def calc_monosemanticity(geo_coordinates, embeddings, activations, activations_p
     weighted_cosine_similarity_sum = torch.zeros(num_neurons, device=device)
     weight_sum = torch.zeros(num_neurons, device=device)
     batch_size = 50000  # Set batch size
-    #num_images=3000
 
     for i in tqdm.tqdm(range(num_images), desc="Processing location pairs"):
         for j_start in range(i + 1, num_images, batch_size):  # Process in batches
@@ -87,10 +87,16 @@ def calc_monosemanticity(geo_coordinates, embeddings, activations, activations_p
     valid_monosemanticity = monosemanticity[valid_indices].squeeze()
     valid_indices = torch.nonzero(valid_indices).squeeze()
 
-    monosemanticity_mean = torch.mean(valid_monosemanticity).item()
-    monosemanticity_std = torch.std(valid_monosemanticity).item()
-    monosemanticity_max = torch.max(valid_monosemanticity).item()
-    monosemanticity_min = torch.min(valid_monosemanticity).item()
+    if valid_monosemanticity.numel() == 0:
+        monosemanticity_mean = np.nan
+        monosemanticity_std = np.nan
+        monosemanticity_max = np.nan
+        monosemanticity_min = np.nan
+    else:
+        monosemanticity_mean = torch.mean(valid_monosemanticity).item()
+        monosemanticity_std = torch.std(valid_monosemanticity).item()
+        monosemanticity_max = torch.max(valid_monosemanticity).item()
+        monosemanticity_min = torch.min(valid_monosemanticity).item()
 
     stats = {
         "metric": monosemanticity_type,
@@ -112,12 +118,16 @@ def calc_monosemanticity(geo_coordinates, embeddings, activations, activations_p
     
 
     # Get top 10 highest and lowest monosemantic neurons
-    top_10_values, top_10_indices = torch.topk(valid_monosemanticity, 10)
-    bottom_10_values, bottom_10_indices = torch.topk(valid_monosemanticity, 10, largest=False)
+    if valid_monosemanticity.numel() == 0:
+        top_10_values = bottom_10_values = torch.empty(0)
+        top_10_indices = bottom_10_indices = torch.empty(0, dtype=torch.long)
+    else:
+        top_10_values, top_10_indices = torch.topk(valid_monosemanticity, 10)
+        bottom_10_values, bottom_10_indices = torch.topk(valid_monosemanticity, 10, largest=False)
 
-    # Map indices back to original positions
-    top_10_indices = valid_indices[top_10_indices]
-    bottom_10_indices = valid_indices[bottom_10_indices]
+        # Map indices back to original positions
+        top_10_indices = valid_indices[top_10_indices]
+        bottom_10_indices = valid_indices[bottom_10_indices]
 
     # Print results
     print("Top 10 most monosemantic neurons:")
@@ -170,7 +180,14 @@ def monosemanticity(embeddings_path, activations_path):
 
     min_values = activations_tensor.min(dim=0, keepdim=True)[0]
     max_values = activations_tensor.max(dim=0, keepdim=True)[0]
-    activations = (activations_tensor - min_values) / (max_values - min_values)
+    activation_ranges = max_values - min_values
+    safe_ranges = torch.where(
+        activation_ranges != 0,
+        activation_ranges,
+        torch.ones_like(activation_ranges),
+    )
+    activations = (activations_tensor - min_values) / safe_ranges
+    activations = torch.where(activation_ranges != 0, activations, torch.zeros_like(activations))
 
     visual_neuron_ms = calc_monosemanticity(geo_coordinates, embeddings, activations, activations_path, monosemanticity_type="visual")
     geospatial_neuron_ms = calc_monosemanticity(geo_coordinates, embeddings, activations, activations_path, monosemanticity_type="geospatial")

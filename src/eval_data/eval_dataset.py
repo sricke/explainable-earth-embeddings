@@ -168,7 +168,7 @@ class GeoClipImageryDataset(Dataset):
                 images.append(filename)
                 latitude = float(row['LAT'])
                 longitude = float(row['LON'])
-                coordinates.append((latitude, longitude))
+                coordinates.append((longitude, latitude))  # Store as (lon, lat)
                 returned_files += 1
 
         print(f"Loaded {returned_files}/{len(dataset_info)} entries from {dataset_file}")
