@@ -1,6 +1,7 @@
 # SAE
 
-Code for training a sparse autoencoder (SAE) on location embeddings and analyzing what the learned features represent.
+Code for training a BatchTopK sparse autoencoder (SAE) on location embeddings and analyzing what the learned features represent.
+The code for the BatchTopK SAE is based on the https://github.com/ExplainableML/sae-for-vlm
 
 ## 1. Train an SAE
 

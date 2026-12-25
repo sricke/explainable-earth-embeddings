@@ -415,7 +415,6 @@ if __name__ == "__main__":
 
     sae_path = "/home/results/sae_geo_embeddings/UAR/satclip/BatchTopKTrainer/dict_size=256,k=20/20261207_232324/"
 
-    #sae_path = "/home/results/sae_geo_embeddings/urban_geoyfcc/satclip/BatchTopKTrainer/dict_size=256,k=20/20261206_082838/"
     sae_model_path = os.path.join(sae_path, "best_ae.pt")
     sparse_activations_path = os.path.join(sae_path, "xAI/sparse_activations.csv")
     print(f"Using device: {device}")

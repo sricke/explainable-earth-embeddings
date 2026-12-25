@@ -60,7 +60,7 @@ if __name__ == "__main__":
                 wandb.init(
                     project='SAE_{}_{}'.format(location_encoder_name, dataset_name),
                     config={"timestamp": timestamp, "dict_size": dict_size, "sparse_concepts": k})
-                sae_model_dir = "/home/results/sae_geo_embeddings_correct/{}/{}/{}/dict_size={},k={}/{}".format(dataset_name, trainer_cfg["lm_name"], trainer_cfg["trainer"].__name__, trainer_cfg["dict_size"], trainer_cfg["k"], timestamp)
+                sae_model_dir = "/home/results/sae_geo_embeddings/{}/{}/{}/dict_size={},k={}/{}".format(dataset_name, trainer_cfg["lm_name"], trainer_cfg["trainer"].__name__, trainer_cfg["dict_size"], trainer_cfg["k"], timestamp)
                 trainSAE(location_encoder_name, location_encoder_model, train_loader, validation_loader, trainer_cfg, steps, use_wandb=True, log_steps=175, save_steps=[1000, 5000, 9999], save_dir=sae_model_dir)
                 run_monosemanticity_analysis(monosemanticity_dataset_name, "/home/datasets/earth_embeddings/{}/".format(monosemanticity_dataset_name), sae_model_dir, location_encoder_name)
 
